@@ -19,93 +19,115 @@ extension FilmPreset {
     static let all: [FilmPreset] = [
         FilmPreset(id: "natural", name: "Natural", lut: nil, grain: 0, vignette: 0),
 
-        FilmPreset(id: "golden", name: "Golden", lut: .generate { c in
-            var c = Look.sCurve(c, 0.35)
-            c = Look.saturate(c, 0.9)
-            c = Look.splitTone(c, shadows: [0.02, 0.0, -0.02], highlights: [0.06, 0.02, -0.07])
-            return Look.fade(c, blacks: 0.06, whites: 0.97)
-        }, grain: 0.35, vignette: 0.3),
+        // Every look below is built from a slider recipe people share for
+        // phone editing apps (see `Recipe`). Base filters are our own
+        // approximations; names are ours.
 
-        FilmPreset(id: "teal-night", name: "Teal Night", lut: .generate { c in
-            var c = Look.sCurve(c, 0.45)
-            c = Look.splitTone(c, shadows: [-0.04, 0.03, 0.07], highlights: [0.07, 0.02, -0.06])
-            c = Look.saturate(c, 0.95)
-            return Look.fade(c, blacks: 0.03, whites: 1)
-        }, grain: 0.25, vignette: 0.45),
+        // Retro diner: cool, slightly teal room, deep shadows, warm skin.
+        FilmPreset(id: "diner", name: "Diner", lut: .generate(Recipe(
+            base: { Look.splitTone($0, shadows: [-0.02, 0.01, 0.03], highlights: [0.01, 0.005, -0.01]) },
+            contrast: 1.3, saturation: 0.8, temperature: -1.6, tint: -0.5,
+            shadows: -2.5, skinTone: 2.6, fade: 1
+        ).apply), grain: 0.12, vignette: 0.15),
 
-        FilmPreset(id: "mono-400", name: "Mono 400", lut: .generate { c in
-            // Red-leaning weights, like shooting B&W with a light orange filter.
-            let y = simd_dot(c, [0.45, 0.42, 0.13])
-            let curved = Look.sCurve(SIMD3(repeating: y), 0.55)
-            return Look.fade(curved, blacks: 0.04, whites: 0.98)
-        }, grain: 0.6, vignette: 0.35),
+        // Hazy pink dream: darker, soft contrast, rosy cast, faded blacks.
+        FilmPreset(id: "pink-haze", name: "Pink Haze", lut: .generate(Recipe(
+            base: { Look.splitTone($0, shadows: [0.06, -0.01, 0.06], highlights: [0.07, -0.01, 0.04]) },
+            exposure: -3.5, contrast: -2, saturation: 1.5, highlights: 2.5,
+            skinTone: -0.5, fade: 1.5
+        ).apply), grain: 0, vignette: 0.25),
 
-        FilmPreset(id: "faded", name: "Faded Memory", lut: .generate { c in
-            var c = Look.sCurve(c, -0.15)
-            c = Look.saturate(c, 0.72)
-            c = Look.splitTone(c, shadows: [-0.01, 0.03, 0.01], highlights: [0.04, 0.03, -0.01])
-            return Look.fade(c, blacks: 0.12, whites: 0.93)
-        }, grain: 0.4, vignette: 0.2),
+        // Instant-print look: flat, muted, yellow highlights, green shadows,
+        // strong vignette and visible grain.
+        FilmPreset(id: "instant", name: "Instant", lut: .generate(Recipe(
+            base: { Look.warm($0, 0.02) },
+            exposure: -0.8, contrast: -1, saturation: -0.5, highlights: 3.6, shadows: 0.8,
+            skinTone: -1.8, fade: 1.6,
+            highlightTint: (Recipe.yellow, 7.8), shadowTint: (Recipe.green, 2)
+        ).apply), grain: 0.35, vignette: 0.55),
 
-        FilmPreset(id: "chrome", name: "Chrome Pop", lut: .generate { c in
-            var c = Look.sCurve(c, 0.4)
-            c = Look.saturate(c, 1.25)
-            c = Look.splitTone(c, shadows: [-0.02, 0.0, 0.04], highlights: [0.02, 0.01, 0.0])
-            return c
-        }, grain: 0.15, vignette: 0.15),
+        // Old point-and-shoot: warm-magenta, faded, green-tinted shadows.
+        FilmPreset(id: "old-cam", name: "Old Cam", lut: .generate(Recipe(
+            base: { Look.sCurve($0, -0.1) },
+            exposure: -1, saturation: -1.2, temperature: 1.1, tint: 2.7, highlights: 7.6,
+            skinTone: 1.3, fade: 1.7,
+            shadowTint: (Recipe.green, 4.9)
+        ).apply), grain: 0.2, vignette: 0.2),
 
-        // Bright and soft: lifted shadows, low contrast, a cool-pink pastel
-        // cast. The "light & airy" look popular for people and flat lays.
-        FilmPreset(id: "airy", name: "Airy", lut: .generate { c in
-            var c = Look.brighten(c, 0.25)
-            c = Look.sCurve(c, -0.2)
-            c = Look.saturate(c, 0.8)
-            c = Look.splitTone(c, shadows: [0.02, 0.01, 0.05], highlights: [0.02, 0.0, 0.02])
-            return Look.fade(c, blacks: 0.08, whites: 1)
-        }, grain: 0, vignette: 0),
+        // Popular community recipes (Pinterest, collected by gridfiti.com).
+        // Each base look is our own guess at the kind of preset the recipe
+        // starts from; the slider values are the recipe's.
 
-        // Creamy beige café tone: warm, muted colour, milky blacks.
-        FilmPreset(id: "latte", name: "Latte", lut: .generate { c in
-            var c = Look.brighten(c, 0.1)
-            c = Look.saturate(c, 0.7)
-            c = Look.warm(c, 0.06)
-            c = Look.splitTone(c, shadows: [0.04, 0.02, -0.01], highlights: [0.03, 0.02, -0.03])
-            return Look.fade(c, blacks: 0.1, whites: 0.96)
-        }, grain: 0.15, vignette: 0.1),
+        // Warm, soft vintage portrait.
+        FilmPreset(id: "vintage", name: "Vintage", lut: .generate(Recipe(
+            base: Recipe.base(9, BaseLook.pinkHighlights),
+            exposure: -1.1, contrast: -1, temperature: 1.5, tint: 1.9, highlights: 6, skinTone: 1
+        ).apply), grain: 0, vignette: 0),
 
-        // Clean whites and a deeper, cyan-leaning blue sky; skin left alone.
-        FilmPreset(id: "clear-sky", name: "Clear Sky", lut: .generate { c in
-            var c = Look.boost(c, hue: [0.25, 0.55, 1], amount: 0.3)
-            c = Look.warm(c, -0.02)
-            c = Look.sCurve(c, 0.15)
-            return Look.brighten(c, 0.08)
-        }, grain: 0, vignette: 0),
+        // Bright flash-on-film: punchy colour, warm, green-tinted shadows.
+        FilmPreset(id: "flash", name: "Flash", lut: .generate(Recipe(
+            base: Recipe.base(12, BaseLook.pinkHighlights),
+            exposure: -2, contrast: 1, saturation: 1, temperature: 3.3, tint: 2, highlights: 7, shadows: 1.5,
+            skinTone: 2, fade: 2, shadowTint: (Recipe.green, 4)
+        ).apply), grain: 0, vignette: 0),
 
-        // Soft warm pink: flattering on skin and desserts.
-        FilmPreset(id: "peach", name: "Peach", lut: .generate { c in
-            var c = Look.brighten(c, 0.15)
-            c = Look.sCurve(c, -0.1)
-            c = Look.splitTone(c, shadows: [0.03, 0.0, 0.03], highlights: [0.05, 0.01, 0.01])
-            c = Look.saturate(c, 0.9)
-            return Look.fade(c, blacks: 0.05, whites: 1)
-        }, grain: 0.1, vignette: 0),
+        // Brown-beige vintage, orange in highlights and shadows.
+        FilmPreset(id: "beige", name: "Beige", lut: .generate(Recipe(
+            base: Recipe.base(9.3, BaseLook.warmBrown),
+            exposure: -3.9, saturation: -1.1, temperature: 3.7, highlights: 2.2,
+            highlightTint: (Recipe.orange, 1.1), shadowTint: (Recipe.orange, 3.8)
+        ).apply), grain: 0, vignette: 0),
 
-        // Golden-hour warmth with magenta-orange skies.
-        FilmPreset(id: "sunset", name: "Sunset", lut: .generate { c in
-            var c = Look.warm(c, 0.07)
-            c = Look.boost(c, hue: [1, 0.45, 0.2], amount: 0.2)
-            c = Look.splitTone(c, shadows: [0.01, -0.01, 0.03], highlights: [0.03, 0.01, -0.02])
-            return Look.sCurve(c, 0.2)
-        }, grain: 0.15, vignette: 0.3),
+        // Creamy coffee tones, bright and soft.
+        FilmPreset(id: "coffee", name: "Coffee", lut: .generate(Recipe(
+            base: Recipe.base(12, BaseLook.golden),
+            exposure: 1.6, contrast: -1.5, saturation: -2.3, temperature: 2.2, highlights: 5.7, shadows: 1.3
+        ).apply), grain: 0, vignette: 0),
 
-        // Dark and moody: muted, deep greens, teal-tinted shadows.
-        FilmPreset(id: "forest", name: "Forest", lut: .generate { c in
-            var c = Look.brighten(c, -0.12)
-            c = Look.boost(c, hue: [0.3, 0.6, 0.25], amount: 0.2)
-            c = Look.saturate(c, 0.75)
-            c = Look.splitTone(c, shadows: [-0.02, 0.02, 0.02], highlights: [0.03, 0.02, -0.02])
-            return Look.fade(c, blacks: 0.05, whites: 0.95)
-        }, grain: 0.2, vignette: 0.4),
+        // 90s print: contrasty, muted, faded with blue shadows.
+        FilmPreset(id: "nineties", name: "90s", lut: .generate(Recipe(
+            base: Recipe.base(12, BaseLook.retroFade),
+            exposure: -2, contrast: 4, saturation: -2.5, skinTone: 3.5, fade: 3,
+            shadowTint: (Recipe.blue, 4)
+        ).apply), grain: 0, vignette: 0),
+
+        // Summer beach: bright, faded, blue shadows, visible grain.
+        FilmPreset(id: "beach", name: "Beach", lut: .generate(Recipe(
+            base: Recipe.base(7, BaseLook.coolShadows),
+            exposure: 1, contrast: -1, saturation: 1, temperature: 0.5, fade: 1.5,
+            shadowTint: (Recipe.blue, 4)
+        ).apply), grain: Recipe.grain(4), vignette: 0),
+
+        // Moody sunset: darker, flat, mellow warm colour.
+        FilmPreset(id: "moody", name: "Moody", lut: .generate(Recipe(
+            base: Recipe.base(12, BaseLook.mellow),
+            exposure: -4.2, contrast: -3.9, temperature: 0.5
+        ).apply), grain: 0, vignette: 0),
+
+        // Warm pastel: soft contrast, airy, a little less colour.
+        FilmPreset(id: "pastel", name: "Pastel", lut: .generate(Recipe(
+            base: Recipe.base(12, BaseLook.softPastel),
+            contrast: -1.7, saturation: -1.4, highlights: 8.2
+        ).apply), grain: 0, vignette: 0),
+
+        // Cool purple-pink haze.
+        FilmPreset(id: "lilac", name: "Lilac", lut: .generate(Recipe(
+            base: Recipe.base(12, BaseLook.pinkHighlights),
+            contrast: -1.5, saturation: -2, temperature: -1, tint: 2, highlights: 6, skinTone: -4, fade: 2
+        ).apply), grain: Recipe.grain(2.5), vignette: 0),
+
+        // Bronze autumn: warm skin, lifted shadows, rich colour.
+        FilmPreset(id: "autumn", name: "Autumn", lut: .generate(Recipe(
+            base: Recipe.base(5.9, BaseLook.pinkHighlights),
+            exposure: -3.7, contrast: -2.8, saturation: 1.7, temperature: -1.8, tint: 2.6, shadows: 3.2,
+            skinTone: 4
+        ).apply), grain: Recipe.grain(2.4), vignette: 0),
+
+        // Grainy black and white.
+        FilmPreset(id: "noir", name: "Noir", lut: .generate(Recipe(
+            base: Recipe.base(12, BaseLook.contrastyMono),
+            exposure: -3, contrast: 1, highlights: 6, fade: 3
+        ).apply), grain: Recipe.grain(8), vignette: 0),
     ]
 }
 
@@ -151,16 +173,57 @@ enum Look {
     static func warm(_ c: SIMD3<Float>, _ amount: Float) -> SIMD3<Float> {
         c * SIMD3(1 + amount, 1 + amount * 0.25, 1 - amount)
     }
+}
 
-    /// Adds saturation only to colours close to `hue` (an RGB direction),
-    /// so a sky can get bluer without turning skin blue.
-    static func boost(_ c: SIMD3<Float>, hue: SIMD3<Float>, amount: Float) -> SIMD3<Float> {
-        let y = SIMD3(repeating: luma(c))
-        let chroma = c - y
-        let length = simd_length(chroma)
-        guard length > 0.001 else { return c }
-        let target = hue - SIMD3(repeating: luma(hue))
-        let match = max(0, simd_dot(chroma / length, simd_normalize(target)))
-        return y + chroma * (1 + amount * match * match)
+/// Base looks that community recipes start from. Our own approximations of
+/// common styles, written with the `Look` helpers.
+enum BaseLook {
+    /// Pink highlights, blue shadows, a little more colour and contrast.
+    static func pinkHighlights(_ c: SIMD3<Float>) -> SIMD3<Float> {
+        var c = Look.splitTone(c, shadows: [-0.01, 0, 0.04], highlights: [0.04, 0, 0.02])
+        c = Look.saturate(c, 1.1)
+        return Look.brighten(Look.sCurve(c, 0.15), 0.05)
+    }
+
+    /// Warm brown vintage.
+    static func warmBrown(_ c: SIMD3<Float>) -> SIMD3<Float> {
+        var c = Look.warm(c, 0.06)
+        c = Look.saturate(c, 0.8)
+        return Look.splitTone(c, shadows: [0.03, 0.015, -0.01], highlights: [0.02, 0.01, -0.01])
+    }
+
+    /// Warm golden cream.
+    static func golden(_ c: SIMD3<Float>) -> SIMD3<Float> {
+        let c = Look.splitTone(Look.warm(c, 0.05), shadows: .zero, highlights: [0.03, 0.02, -0.02])
+        return Look.saturate(c, 0.9)
+    }
+
+    /// Faded, slightly cool retro print.
+    static func retroFade(_ c: SIMD3<Float>) -> SIMD3<Float> {
+        let c = Look.splitTone(Look.saturate(c, 0.85), shadows: [-0.01, 0.0, 0.03], highlights: [0.02, 0.01, 0])
+        return Look.fade(c, blacks: 0.06, whites: 0.98)
+    }
+
+    /// Cool, deeper shadows.
+    static func coolShadows(_ c: SIMD3<Float>) -> SIMD3<Float> {
+        Look.sCurve(Look.splitTone(c, shadows: [-0.02, 0, 0.04], highlights: .zero), 0.2)
+    }
+
+    /// Mellow, muted, warm and slightly flat.
+    static func mellow(_ c: SIMD3<Float>) -> SIMD3<Float> {
+        let c = Look.warm(Look.saturate(c, 0.8), 0.03)
+        return Look.fade(Look.sCurve(c, -0.1), blacks: 0.05, whites: 1)
+    }
+
+    /// Bright, soft pastel with a faint pink in the highlights.
+    static func softPastel(_ c: SIMD3<Float>) -> SIMD3<Float> {
+        let c = Look.saturate(Look.brighten(c, 0.1), 0.85)
+        return Look.splitTone(c, shadows: .zero, highlights: [0.02, 0, 0.01])
+    }
+
+    /// Black and white with strong contrast.
+    static func contrastyMono(_ c: SIMD3<Float>) -> SIMD3<Float> {
+        let y = simd_dot(c, [0.4, 0.45, 0.15])
+        return Look.sCurve(SIMD3(repeating: y), 0.3)
     }
 }

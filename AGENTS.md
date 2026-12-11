@@ -32,7 +32,7 @@ open GrainCam.xcodeproj                    # run on a device from Xcode
 |---|---|
 | `GrainCam/App` | App entry point |
 | `GrainCam/Camera` | `CameraController` (session, capture), `PhotoSaver`, `TestPattern` |
-| `GrainCam/Filters` | `CubeLUT`, `FilmPreset` (the looks), `FilterPipeline` |
+| `GrainCam/Filters` | `CubeLUT`, `FilmPreset` (the looks), `Recipe` (slider recipes), `FilterPipeline` |
 | `GrainCam/Guide` | `SceneKind` + `SceneAnalyzer` (Vision: scene, face, body, object), `GuidePlan` (per-scene framing rules), `Composition` (plain templates), `LevelMonitor` (CoreMotion roll/pitch), `Guidance`, `GuideOverlay`, `GuideThumbnail` (picker diagrams) |
 | `GrainCam/Views` | `CameraViewModel`, `ContentView`, `MetalPreview` |
 | `GrainCam/Resources/LUTs` | Bundled `.cube` files |
@@ -76,7 +76,7 @@ name, icon, presets or UI.
 ### 7. Privacy
 No network calls, analytics or third-party SDKs. Photo library access is
 add-only (`NSPhotoLibraryAddUsageDescription`). Permission texts and all
-user-facing strings are in Turkish. Look names ("Golden", "Mono 400") are
+user-facing strings are in Turkish. Look names ("Diner", "Old Cam") are
 product names and may stay in English.
 
 ### 9. Never capture without a running camera
