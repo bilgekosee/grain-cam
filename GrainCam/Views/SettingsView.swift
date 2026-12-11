@@ -16,14 +16,14 @@ struct SettingsView: View {
         NavigationStack {
             Form {
                 Section {
-                    Picker("Grain", selection: $settings.grain) {
+                    Picker("Gren", selection: $settings.grain) {
                         ForEach(AppSettings.GrainLevel.allCases) { level in
                             Text(level.title).tag(level)
                         }
                     }
                     .pickerStyle(.segmented)
                 } header: {
-                    Text("Grain")
+                    Text("Gren")
                 } footer: {
                     Text("Filtrelerin film grenini azaltır ya da artırır. Kayıtlı fotoğraf da aynı görünür.")
                 }

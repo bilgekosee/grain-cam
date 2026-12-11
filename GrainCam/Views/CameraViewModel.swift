@@ -106,8 +106,9 @@ final class CameraViewModel: ObservableObject {
             }
             Task {
                 do {
-                    if keepOriginal { try await PhotoSaver.save(photo, context: context) }
+                    // The filtered photo first, so a failed extra copy never costs the shot.
                     try await PhotoSaver.save(look.apply(to: photo), context: context)
+                    if keepOriginal { try await PhotoSaver.save(photo, context: context) }
                     self.finish("Kaydedildi")
                 } catch {
                     self.finish(error.localizedDescription)
