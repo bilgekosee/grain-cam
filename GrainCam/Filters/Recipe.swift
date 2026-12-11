@@ -62,16 +62,13 @@ struct Recipe {
         { c in c + (look(c) - c) * min(max(strength / 12, 0), 1) }
     }
 
-    /// Recipe grain / vignette sliders (0...12) in `FilmPreset` units.
+    /// A recipe's grain slider (0...12) in `FilmPreset` units.
     static func grain(_ slider: Float) -> Float { slider / 12 }
-    static func vignette(_ slider: Float) -> Float { slider * 0.055 }
 
     static let orange = SIMD3<Float>(1, 0.55, 0)
     static let blue = SIMD3<Float>(0, 0.3, 1)
     static let yellow = SIMD3<Float>(1, 0.9, 0)
     static let green = SIMD3<Float>(0, 1, 0)
-    static let magenta = SIMD3<Float>(1, 0, 0.8)
-    static let teal = SIMD3<Float>(0, 0.7, 0.8)
 }
 
 extension Look {

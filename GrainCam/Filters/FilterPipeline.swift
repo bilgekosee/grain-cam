@@ -11,6 +11,9 @@ final class FilterPipeline {
 
     init(preset: FilmPreset) {
         current = preset
+        // Build the grain tile now, not on the first frame that needs it:
+        // it loops over pixels on the CPU (AGENTS rule 3).
+        _ = Self.grainTile
     }
 
     var preset: FilmPreset {
