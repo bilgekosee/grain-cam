@@ -1,3 +1,4 @@
+import Combine
 import CoreImage
 import SwiftUI
 
@@ -7,12 +8,17 @@ final class CameraViewModel: ObservableObject {
 
     @Published var status: Status = .starting
     @Published var presetIndex = 0 {
-        didSet { pipeline.preset = presets[presetIndex] }
+        didSet {
+            pipeline.preset = presets[presetIndex]
+            settings.lastPresetID = presets[presetIndex].id
+        }
     }
     @Published var isSaving = false
     @Published var message: String?
 
-    @Published var guideIndex = 0
+    @Published var guideIndex = 0 {
+        didSet { settings.lastGuideIndex = guideIndex }
+    }
     @Published private(set) var reading = SceneReading()
     @Published private(set) var analyzedSize: CGSize = .zero
 
@@ -20,6 +26,7 @@ final class CameraViewModel: ObservableObject {
     let guideModes = GuideMode.all
     let renderer = PreviewRenderer()
     let level = LevelMonitor()
+    let settings: AppSettings
     private let camera = CameraController()
     private let analyzer = SceneAnalyzer()
     private let pipeline: FilterPipeline
@@ -31,8 +38,24 @@ final class CameraViewModel: ObservableObject {
     /// Capturing without a running camera raises an exception in AVFoundation.
     var canShoot: Bool { (status == .live || status == .simulated) && !isSaving }
 
+    private var observers: Set<AnyCancellable> = []
+
     init() {
-        pipeline = FilterPipeline(preset: FilmPreset.all[0])
+        let settings = AppSettings()
+        self.settings = settings
+        var startPreset = 0
+        var startGuide = 0
+        if settings.remembersChoices {
+            startPreset = FilmPreset.all.firstIndex { $0.id == settings.lastPresetID } ?? 0
+            startGuide = GuideMode.all.indices.contains(settings.lastGuideIndex) ? settings.lastGuideIndex : 0
+        }
+        pipeline = FilterPipeline(preset: FilmPreset.all[startPreset], grainScale: settings.grain.scale)
+        presetIndex = startPreset
+        guideIndex = startGuide
+        // Keep the live pipeline's grain in step with the setting.
+        settings.$grain.sink { [pipeline] level in pipeline.grainScale = level.scale }.store(in: &observers)
+        // Views read settings through the model, so pass its changes on.
+        settings.objectWillChange.sink { [weak self] in self?.objectWillChange.send() }.store(in: &observers)
         renderer.filter = { [pipeline] in pipeline.apply(to: $0) }
         camera.onFrame = { [renderer, analyzer] image in
             renderer.update(image)
@@ -71,7 +94,8 @@ final class CameraViewModel: ObservableObject {
         guard canShoot else { return }
         isSaving = true
         // Lock in the look that was on screen when the shutter was pressed.
-        let look = FilterPipeline(preset: preset)
+        let look = FilterPipeline(preset: preset, grainScale: settings.grain.scale)
+        let keepOriginal = settings.savesOriginal
         let context = renderer.ciContext
 
         camera.capturePhoto { [weak self] photo in
@@ -82,6 +106,7 @@ final class CameraViewModel: ObservableObject {
             }
             Task {
                 do {
+                    if keepOriginal { try await PhotoSaver.save(photo, context: context) }
                     try await PhotoSaver.save(look.apply(to: photo), context: context)
                     self.finish("Kaydedildi")
                 } catch {

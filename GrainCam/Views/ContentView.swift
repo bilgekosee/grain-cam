@@ -6,6 +6,7 @@ struct ContentView: View {
     @StateObject private var model = CameraViewModel()
     @State private var flash = false
     @State private var panel: Panel = .composition
+    @State private var showsSettings = false
 
     var body: some View {
         ZStack {
@@ -20,7 +21,8 @@ struct ContentView: View {
                         GuideOverlay(mode: model.guideMode,
                                      reading: model.reading,
                                      imageSize: model.analyzedSize,
-                                     level: model.level)
+                                     level: model.level,
+                                     showsTips: model.settings.showsTips)
                     }
                     .clipShape(RoundedRectangle(cornerRadius: 6))
                     .overlay { if flash { Color.white.transition(.opacity) } }
@@ -47,6 +49,10 @@ struct ContentView: View {
             .padding(.vertical, 12)
 
             if model.status == .denied { deniedOverlay }
+        }
+        .sheet(isPresented: $showsSettings) {
+            SettingsView(settings: model.settings)
+                .presentationDetents([.large])
         }
         .onAppear { model.start() }
         .onDisappear { model.stop() }
@@ -141,7 +147,14 @@ struct ContentView: View {
 
     private var controls: some View {
         HStack {
-            Color.clear.frame(width: 52, height: 52)
+            Button { showsSettings = true } label: {
+                Image(systemName: "gearshape")
+                    .font(.system(size: 21))
+                    .frame(width: 52, height: 52)
+                    .background(.white.opacity(0.1), in: Circle())
+            }
+            .foregroundStyle(.white)
+            .accessibilityLabel("Ayarlar")
             Spacer()
             Button(action: shoot) {
                 ZStack {

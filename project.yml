@@ -28,4 +28,5 @@ targets:
         INFOPLIST_KEY_NSCameraUsageDescription: "Fotoğraf çekmek ve canlı filtreyi göstermek için kameraya erişim gerekiyor."
         INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription: "Çektiğin fotoğrafları Fotoğraflar uygulamasına kaydetmek için."
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
