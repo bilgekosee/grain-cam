@@ -53,6 +53,59 @@ extension FilmPreset {
             c = Look.splitTone(c, shadows: [-0.02, 0.0, 0.04], highlights: [0.02, 0.01, 0.0])
             return c
         }, grain: 0.15, vignette: 0.15),
+
+        // Bright and soft: lifted shadows, low contrast, a cool-pink pastel
+        // cast. The "light & airy" look popular for people and flat lays.
+        FilmPreset(id: "airy", name: "Airy", lut: .generate { c in
+            var c = Look.brighten(c, 0.25)
+            c = Look.sCurve(c, -0.2)
+            c = Look.saturate(c, 0.8)
+            c = Look.splitTone(c, shadows: [0.02, 0.01, 0.05], highlights: [0.02, 0.0, 0.02])
+            return Look.fade(c, blacks: 0.08, whites: 1)
+        }, grain: 0, vignette: 0),
+
+        // Creamy beige café tone: warm, muted colour, milky blacks.
+        FilmPreset(id: "latte", name: "Latte", lut: .generate { c in
+            var c = Look.brighten(c, 0.1)
+            c = Look.saturate(c, 0.7)
+            c = Look.warm(c, 0.06)
+            c = Look.splitTone(c, shadows: [0.04, 0.02, -0.01], highlights: [0.03, 0.02, -0.03])
+            return Look.fade(c, blacks: 0.1, whites: 0.96)
+        }, grain: 0.15, vignette: 0.1),
+
+        // Clean whites and a deeper, cyan-leaning blue sky; skin left alone.
+        FilmPreset(id: "clear-sky", name: "Clear Sky", lut: .generate { c in
+            var c = Look.boost(c, hue: [0.25, 0.55, 1], amount: 0.3)
+            c = Look.warm(c, -0.02)
+            c = Look.sCurve(c, 0.15)
+            return Look.brighten(c, 0.08)
+        }, grain: 0, vignette: 0),
+
+        // Soft warm pink: flattering on skin and desserts.
+        FilmPreset(id: "peach", name: "Peach", lut: .generate { c in
+            var c = Look.brighten(c, 0.15)
+            c = Look.sCurve(c, -0.1)
+            c = Look.splitTone(c, shadows: [0.03, 0.0, 0.03], highlights: [0.05, 0.01, 0.01])
+            c = Look.saturate(c, 0.9)
+            return Look.fade(c, blacks: 0.05, whites: 1)
+        }, grain: 0.1, vignette: 0),
+
+        // Golden-hour warmth with magenta-orange skies.
+        FilmPreset(id: "sunset", name: "Sunset", lut: .generate { c in
+            var c = Look.warm(c, 0.07)
+            c = Look.boost(c, hue: [1, 0.45, 0.2], amount: 0.2)
+            c = Look.splitTone(c, shadows: [0.01, -0.01, 0.03], highlights: [0.03, 0.01, -0.02])
+            return Look.sCurve(c, 0.2)
+        }, grain: 0.15, vignette: 0.3),
+
+        // Dark and moody: muted, deep greens, teal-tinted shadows.
+        FilmPreset(id: "forest", name: "Forest", lut: .generate { c in
+            var c = Look.brighten(c, -0.12)
+            c = Look.boost(c, hue: [0.3, 0.6, 0.25], amount: 0.2)
+            c = Look.saturate(c, 0.75)
+            c = Look.splitTone(c, shadows: [-0.02, 0.02, 0.02], highlights: [0.03, 0.02, -0.02])
+            return Look.fade(c, blacks: 0.05, whites: 0.95)
+        }, grain: 0.2, vignette: 0.4),
     ]
 }
 
@@ -85,5 +138,29 @@ enum Look {
     /// Lifts black and lowers white, the "matte" film look.
     static func fade(_ c: SIMD3<Float>, blacks: Float, whites: Float) -> SIMD3<Float> {
         SIMD3(repeating: blacks) + c * (whites - blacks)
+    }
+
+    /// Positive lightens the midtones (shadows and whites stay put), negative darkens.
+    static func brighten(_ c: SIMD3<Float>, _ amount: Float) -> SIMD3<Float> {
+        let gamma = amount >= 0 ? 1 - amount * 0.8 : 1 - amount
+        return SIMD3(pow(max(c.x, 0), gamma), pow(max(c.y, 0), gamma), pow(max(c.z, 0), gamma))
+    }
+
+    /// Positive warms (more red, less blue), negative cools. Scales the
+    /// channels rather than adding to them, so black stays neutral.
+    static func warm(_ c: SIMD3<Float>, _ amount: Float) -> SIMD3<Float> {
+        c * SIMD3(1 + amount, 1 + amount * 0.25, 1 - amount)
+    }
+
+    /// Adds saturation only to colours close to `hue` (an RGB direction),
+    /// so a sky can get bluer without turning skin blue.
+    static func boost(_ c: SIMD3<Float>, hue: SIMD3<Float>, amount: Float) -> SIMD3<Float> {
+        let y = SIMD3(repeating: luma(c))
+        let chroma = c - y
+        let length = simd_length(chroma)
+        guard length > 0.001 else { return c }
+        let target = hue - SIMD3(repeating: luma(hue))
+        let match = max(0, simd_dot(chroma / length, simd_normalize(target)))
+        return y + chroma * (1 + amount * match * match)
     }
 }

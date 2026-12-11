@@ -1,7 +1,7 @@
 import CoreGraphics
 
-/// What to tell the photographer for one frame: where the subject is, where
-/// the composition wants it, and which way to move the phone.
+/// Where the subject is, where the plan wants it, and which way to move
+/// the phone to get it there.
 struct Guidance: Equatable {
     let subject: CGPoint
     let target: CGPoint
@@ -14,10 +14,12 @@ struct Guidance: Equatable {
     static let enterTolerance: CGFloat = 0.05
     static let exitTolerance: CGFloat = 0.08
 
-    /// `subject` is in normalized frame coordinates (0...1, top-left origin).
-    /// `wasAligned` is the previous frame's state, for the tolerance above.
-    init?(composition: Composition, subject: CGPoint, wasAligned: Bool = false) {
-        guard let target = composition.target(for: subject) else { return nil }
+    /// nil when the plan has no subject or nowhere to put it.
+    init?(plan: GuidePlan, wasAligned: Bool = false) {
+        guard
+            let subject = plan.focus,
+            let target = plan.target
+        else { return nil }
         self.subject = subject
         self.target = target
 
@@ -26,7 +28,7 @@ struct Guidance: Equatable {
         isAligned = hypot(dx, dy) < (wasAligned ? Self.exitTolerance : Self.enterTolerance)
 
         if isAligned {
-            text = "Tam yerinde, çek!"
+            text = "Tam yerinde"
         } else if abs(dx) >= abs(dy) {
             // The subject has to move left in the frame, so the camera turns right.
             text = dx < 0 ? "Kamerayı biraz sağa çevir" : "Kamerayı biraz sola çevir"
