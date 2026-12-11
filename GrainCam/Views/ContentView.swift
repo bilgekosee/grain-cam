@@ -1,8 +1,11 @@
 import SwiftUI
 
 struct ContentView: View {
+    enum Panel { case composition, filter }
+
     @StateObject private var model = CameraViewModel()
     @State private var flash = false
+    @State private var panel: Panel = .composition
 
     var body: some View {
         ZStack {
@@ -13,13 +16,27 @@ struct ContentView: View {
 
                 MetalPreview(renderer: model.renderer)
                     .aspectRatio(3 / 4, contentMode: .fit)
+                    .overlay {
+                        GuideOverlay(selected: model.selectedComposition,
+                                     subject: model.subject,
+                                     imageSize: model.analyzedSize,
+                                     level: model.level)
+                    }
                     .clipShape(RoundedRectangle(cornerRadius: 6))
                     .overlay { if flash { Color.white.transition(.opacity) } }
                     .overlay(alignment: .bottom) { messageBadge }
                     .gesture(swipeToChangePreset)
                     .padding(.horizontal, 8)
 
-                presetStrip
+                VStack(spacing: 10) {
+                    panelPicker
+                    switch panel {
+                    case .composition:
+                        chipStrip(names: model.compositions.map(\.name), selection: $model.compositionIndex)
+                    case .filter:
+                        chipStrip(names: model.presets.map(\.name), selection: $model.presetIndex)
+                    }
+                }
 
                 controls
             }
@@ -52,27 +69,45 @@ struct ContentView: View {
         .padding(.horizontal, 20)
     }
 
-    private var presetStrip: some View {
+    private var panelPicker: some View {
+        HStack(spacing: 22) {
+            panelButton("KOMPOZİSYON", .composition)
+            panelButton("FİLTRE", .filter)
+        }
+    }
+
+    private func panelButton(_ title: String, _ value: Panel) -> some View {
+        Button {
+            withAnimation(.easeOut(duration: 0.15)) { panel = value }
+        } label: {
+            Text(title)
+                .font(.system(size: 11, weight: .bold, design: .monospaced))
+                .tracking(1.5)
+                .foregroundStyle(panel == value ? Color.white : Color.white.opacity(0.4))
+        }
+    }
+
+    private func chipStrip(names: [String], selection: Binding<Int>) -> some View {
         ScrollViewReader { proxy in
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
-                    ForEach(Array(model.presets.enumerated()), id: \.element.id) { index, preset in
+                    ForEach(Array(names.enumerated()), id: \.offset) { index, name in
+                        let isSelected = index == selection.wrappedValue
                         Button {
-                            model.presetIndex = index
+                            selection.wrappedValue = index
                         } label: {
-                            Text(preset.name)
+                            Text(name)
                                 .font(.system(size: 13, weight: .medium))
                                 .padding(.horizontal, 14).padding(.vertical, 8)
-                                .background(index == model.presetIndex ? Color.white : Color.white.opacity(0.1),
-                                            in: Capsule())
-                                .foregroundStyle(index == model.presetIndex ? Color.black : Color.white)
+                                .background(isSelected ? Color.white : Color.white.opacity(0.1), in: Capsule())
+                                .foregroundStyle(isSelected ? Color.black : Color.white)
                         }
                         .id(index)
                     }
                 }
                 .padding(.horizontal, 16)
             }
-            .onChange(of: model.presetIndex) { _, index in
+            .onChange(of: selection.wrappedValue) { _, index in
                 withAnimation { proxy.scrollTo(index, anchor: .center) }
             }
         }
