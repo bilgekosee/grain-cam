@@ -32,7 +32,7 @@ open GrainCam.xcodeproj                    # run on a device from Xcode
 |---|---|
 | `GrainCam/App` | App entry point, `AppSettings` (user preferences in `UserDefaults`) |
 | `GrainCam/Camera` | `CameraController` (session, capture), `PhotoSaver`, `TestPattern` |
-| `GrainCam/Filters` | `CubeLUT`, `FilmPreset` (the looks), `Recipe` (slider recipes), `FilterPipeline` |
+| `GrainCam/Filters` | `CubeLUT`, `LazyLUT`, `FilmPreset` (the looks), `Recipe` (slider recipes), `FilterPipeline` |
 | `GrainCam/Guide` | `SceneKind` + `SceneAnalyzer` (Vision: scene, face, body, object), `GuidePlan` (per-scene framing rules), `Composition` (plain templates), `LevelMonitor` (CoreMotion roll/pitch), `Guidance`, `GuideOverlay`, `GuideThumbnail` (picker diagrams) |
 | `GrainCam/Views` | `CameraViewModel`, `ContentView`, `MetalPreview`, `SettingsView` |
 | `GrainCam/Resources/LUTs` | Bundled `.cube` files |
@@ -57,7 +57,9 @@ with the image so a 12 MP photo looks like the preview.
 Code that runs every frame (`onFrame`, `draw(in:)`, `FilterPipeline.apply`)
 **must not**: create a `CIContext`, build or parse a LUT, read files, loop
 over pixels on the CPU, or block on locks longer than a pointer swap.
-Build LUTs once (they are `static let` in `FilmPreset.all`).
+Build LUTs once: each look's LUT is a `LazyLUT`, built on first use and
+prepared in the background at launch. The preview only `peek()`s (never
+waits); the saved photo waits for `value`.
 
 ### 4. Colour
 - LUT inputs and outputs are sRGB-encoded values in 0...1, applied with

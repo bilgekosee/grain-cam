@@ -5,11 +5,29 @@ import simd
 struct FilmPreset: Identifiable {
     let id: String
     let name: String
-    let lut: CubeLUT?
+    /// Built on first use (see `LazyLUT`); nil for a look with no colour change.
+    let lut: LazyLUT?
     /// 0 = none, 1 = heavy.
     let grain: Float
     /// 0 = none, 1 = heavy.
     let vignette: Float
+
+    /// `lut` is not evaluated here: it runs the first time the look is used.
+    init(id: String, name: String, lut: @autoclosure @escaping () -> CubeLUT?, grain: Float, vignette: Float) {
+        self.id = id
+        self.name = name
+        self.lut = LazyLUT(lut)
+        self.grain = grain
+        self.vignette = vignette
+    }
+
+    /// Builds every look's LUT in the background, current one first.
+    static func prepareAll(startingWith first: Int) {
+        let order = all.indices.sorted { a, b in (a == first ? 0 : 1, a) < (b == first ? 0 : 1, b) }
+        DispatchQueue.global(qos: .utility).async {
+            for index in order { _ = all[index].lut?.value }
+        }
+    }
 }
 
 extension FilmPreset {

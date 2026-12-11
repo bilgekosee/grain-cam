@@ -50,6 +50,7 @@ final class CameraViewModel: ObservableObject {
             startGuide = GuideMode.all.indices.contains(settings.lastGuideIndex) ? settings.lastGuideIndex : 0
         }
         pipeline = FilterPipeline(preset: FilmPreset.all[startPreset], grainScale: settings.grain.scale)
+        FilmPreset.prepareAll(startingWith: startPreset)
         presetIndex = startPreset
         guideIndex = startGuide
         // Keep the live pipeline's grain in step with the setting.
@@ -94,7 +95,7 @@ final class CameraViewModel: ObservableObject {
         guard canShoot else { return }
         isSaving = true
         // Lock in the look that was on screen when the shutter was pressed.
-        let look = FilterPipeline(preset: preset, grainScale: settings.grain.scale)
+        let look = FilterPipeline(preset: preset, grainScale: settings.grain.scale, waitsForLUT: true)
         let keepOriginal = settings.savesOriginal
         let context = renderer.ciContext
 
