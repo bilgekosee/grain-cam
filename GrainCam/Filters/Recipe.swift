@@ -69,12 +69,14 @@ struct Recipe {
         vibrance: Float = 0, warmth: Float = 0, tint: Float = 0, definition: Float = 0
     ) -> Recipe {
         var r = Recipe()
-        r.exposure = exposure * 0.15
+        r.exposure = exposure * 0.1
         // Brilliance lifts shadows and pulls highlights back, like a tone map.
         r.shadows = shadows * 0.05 + brilliance * 0.04
         r.highlights = -highlights * 0.04 + brilliance * 0.02
         r.contrast = contrast * 0.06 + definition * 0.02 - brilliance * 0.01
-        r.brightness = brightness * 0.12
+        // Brilliance also opens the midtones; recipes lean on it to undo a
+        // negative exposure.
+        r.brightness = brightness * 0.12 + brilliance * 0.08
         r.blackPoint = max(0, blackPoint) * 0.12
         r.fade = max(0, -blackPoint) * 0.12
         r.saturation = saturation * 0.08
