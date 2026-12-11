@@ -147,6 +147,65 @@ extension FilmPreset {
             exposure: -30, brilliance: 75, highlights: -100, shadows: 58, contrast: -13, brightness: 32,
             saturation: 16, vibrance: 10
         ).apply), grain: 0, vignette: 0),
+
+        // Late-afternoon warmth: glowing shadows, soft highlights, rosy tint.
+        FilmPreset(id: "golden-hour", name: "Golden Hour", lut: .generate(Recipe.photos(
+            exposure: -50, brilliance: 50, highlights: -50, shadows: 40, contrast: -31, brightness: 25, blackPoint: 22,
+            saturation: 20, vibrance: 22, warmth: 8, tint: 21
+        ).apply), grain: 0, vignette: 0.06),
+
+        // Cozy autumn mood: warm, a little darker, open shadows.
+        FilmPreset(id: "cozy", name: "Cozy", lut: .generate(Recipe.photos(
+            exposure: -12, brilliance: 15, highlights: -35, shadows: 18, contrast: 12, saturation: 8, warmth: 25
+        ).apply), grain: 0, vignette: 0),
+
+        // Soft pink dusk: gentle contrast, warm-pink cast.
+        FilmPreset(id: "dusk", name: "Dusk", lut: .generate(Recipe.photos(
+            exposure: 4, highlights: -35, shadows: 28, contrast: -15, saturation: 8, warmth: 8, tint: 12
+        ).apply), grain: 0, vignette: 0),
+
+        // Cool, moody sea: deeper blacks, held-back highlights.
+        FilmPreset(id: "tide", name: "Tide", lut: .generate(Recipe.photos(
+            exposure: -12, brilliance: 10, highlights: -40, shadows: 12, contrast: 18, blackPoint: 14, warmth: -8
+        ).apply), grain: 0, vignette: 0),
+
+        // Bright holiday light: airy, warm, a little more colour.
+        FilmPreset(id: "sunny", name: "Sunny", lut: .generate(Recipe.photos(
+            exposure: 8, brilliance: 24, highlights: -32, shadows: 22, contrast: -10, vibrance: 10, warmth: 20
+        ).apply), grain: 0, vignette: 0),
+
+        // Lakes and greenery: richer colour, open shadows.
+        FilmPreset(id: "greenery", name: "Greenery", lut: .generate(Recipe.photos(
+            exposure: -6, brilliance: 18, highlights: -40, shadows: 20, contrast: 10, vibrance: 18, warmth: 8
+        ).apply), grain: 0, vignette: 0),
+
+        // Dark, warm indoor mood: deep blacks, amber cast.
+        FilmPreset(id: "ember", name: "Ember", lut: .generate(Recipe.photos(
+            exposure: -18, brilliance: -8, highlights: -35, shadows: -10, contrast: 18, blackPoint: 20, warmth: 18
+        ).apply), grain: 0, vignette: 0),
+
+        // Early digital camera snapshot: contrasty, slightly muted.
+        FilmPreset(id: "digicam", name: "Digicam", lut: .generate(Recipe.photos(
+            exposure: -8, brilliance: 8, highlights: -20, shadows: 10, contrast: 20, blackPoint: 12, saturation: -6
+        ).apply), grain: 0, vignette: 0),
+
+        // Night streets: clean glow, saturated, magenta-leaning.
+        FilmPreset(id: "night-out", name: "Night Out", lut: .generate(Recipe.photos(
+            exposure: 21, brilliance: 14, highlights: -85, contrast: -3, brightness: -10, saturation: 22, vibrance: 21,
+            warmth: 7, tint: 16
+        ).apply), grain: 0, vignette: 0),
+
+        // Unreal sunset sky: very saturated, crisp.
+        FilmPreset(id: "vivid", name: "Vivid", lut: .generate(Recipe.photos(
+            exposure: -23, brilliance: -23, highlights: -8, shadows: 19, contrast: 17, saturation: 58, vibrance: 100,
+            tint: 24, definition: 45
+        ).apply), grain: 0, vignette: 0),
+
+        // Old photo: dark, washed-out blacks, heavy vignette.
+        FilmPreset(id: "old-photo", name: "Old Photo", lut: .generate(Recipe.photos(
+            exposure: -60, brilliance: -15, highlights: -29, shadows: -20, contrast: -5, brightness: -23, blackPoint: -55,
+            vibrance: 20, tint: -13
+        ).apply), grain: 0, vignette: 0.6),
     ]
 }
 
