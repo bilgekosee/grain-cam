@@ -73,7 +73,14 @@ name, icon, presets or UI.
 ### 7. Privacy
 No network calls, analytics or third-party SDKs. Photo library access is
 add-only (`NSPhotoLibraryAddUsageDescription`). Permission texts and all
-user-facing strings are in Turkish.
+user-facing strings are in Turkish. Look names ("Golden", "Mono 400") are
+product names and may stay in English.
+
+### 9. Never capture without a running camera
+`AVCapturePhotoOutput.capturePhoto` with no active connection raises an
+exception and crashes. The shutter **must** stay disabled until the session
+is running (`CameraViewModel.canShoot`). Likewise, set
+`photoOutput.maxPhotoDimensions` only after the output is in the session.
 
 ### 8. Dependencies
 No third-party packages without the owner agreeing first. Apple frameworks only.
@@ -83,7 +90,8 @@ No third-party packages without the owner agreeing first. Apple frameworks only.
 - Swift 5 language mode, SwiftUI, no storyboards.
 - Small types with one job. Comments say *why*, not *what*.
 - No force unwraps except for things that cannot fail on a real iPhone
-  (`MTLCreateSystemDefaultDevice()`, `CGColorSpace(name:)` with a system name).
+  (`MTLCreateSystemDefaultDevice()`, `device.makeCommandQueue()`,
+  `CGColorSpace(name:)` with a system name).
 - No compiler warnings.
 
 ## Adding a look

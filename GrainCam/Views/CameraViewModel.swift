@@ -19,6 +19,9 @@ final class CameraViewModel: ObservableObject {
 
     var preset: FilmPreset { presets[presetIndex] }
 
+    /// Capturing without a running camera raises an exception in AVFoundation.
+    var canShoot: Bool { (status == .live || status == .simulated) && !isSaving }
+
     init() {
         pipeline = FilterPipeline(preset: FilmPreset.all[0])
         renderer.filter = { [pipeline] in pipeline.apply(to: $0) }
@@ -45,7 +48,7 @@ final class CameraViewModel: ObservableObject {
     func previousPreset() { presetIndex = (presetIndex - 1 + presets.count) % presets.count }
 
     func capture() {
-        guard !isSaving else { return }
+        guard canShoot else { return }
         isSaving = true
         // Lock in the look that was on screen when the shutter was pressed.
         let look = FilterPipeline(preset: preset)

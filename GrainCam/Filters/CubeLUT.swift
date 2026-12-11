@@ -35,12 +35,12 @@ struct CubeLUT {
             let line = rawLine.trimmingCharacters(in: .whitespaces)
             if line.isEmpty || line.hasPrefix("#") { continue }
             if line.hasPrefix("LUT_3D_SIZE") {
-                size = Int(line.split(separator: " ").last ?? "") ?? 0
+                size = Int(line.split(whereSeparator: \.isWhitespace).last ?? "") ?? 0
                 values.reserveCapacity(size * size * size * 4)
                 continue
             }
             if line.first?.isLetter == true { continue } // TITLE, DOMAIN_MIN, ...
-            let parts = line.split(separator: " ").compactMap { Float($0) }
+            let parts = line.split(whereSeparator: \.isWhitespace).compactMap { Float($0) }
             guard parts.count == 3 else { continue }
             values += [parts[0], parts[1], parts[2], 1]
         }

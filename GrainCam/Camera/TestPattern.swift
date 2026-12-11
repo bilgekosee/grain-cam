@@ -13,12 +13,13 @@ enum TestPattern {
             let cg = ctx.cgContext
 
             // Sky gradient
-            let sky = CGGradient(
+            if let sky = CGGradient(
                 colorsSpace: CGColorSpaceCreateDeviceRGB(),
                 colors: [UIColor(red: 0.35, green: 0.6, blue: 0.95, alpha: 1).cgColor,
                          UIColor(red: 0.98, green: 0.78, blue: 0.55, alpha: 1).cgColor] as CFArray,
-                locations: [0, 1])!
-            cg.drawLinearGradient(sky, start: .zero, end: CGPoint(x: 0, y: 760), options: [.drawsAfterEndLocation])
+                locations: [0, 1]) {
+                cg.drawLinearGradient(sky, start: .zero, end: CGPoint(x: 0, y: 760), options: [.drawsAfterEndLocation])
+            }
 
             // Swatches: skin tones, red, green, blue, yellow
             let swatches: [UIColor] = [

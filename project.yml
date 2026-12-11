@@ -29,4 +29,3 @@ targets:
         INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription: "Çektiğin fotoğrafları Fotoğraflar uygulamasına kaydetmek için."
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
-        INFOPLIST_KEY_UIStatusBarHidden: YES

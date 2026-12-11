@@ -42,7 +42,7 @@ struct ContentView: View {
                 .animation(.easeOut(duration: 0.15), value: model.presetIndex)
             Spacer()
             if model.status == .simulated {
-                Text("SIMULATOR")
+                Text("SİMÜLATÖR")
                     .font(.system(size: 10, weight: .bold, design: .monospaced))
                     .padding(.horizontal, 6).padding(.vertical, 3)
                     .background(.orange.opacity(0.25), in: Capsule())
@@ -90,7 +90,8 @@ struct ContentView: View {
                         .animation(.spring(duration: 0.2), value: model.isSaving)
                 }
             }
-            .disabled(model.isSaving)
+            .disabled(!model.canShoot)
+            .opacity(model.status == .starting || model.status == .denied ? 0.4 : 1)
             .sensoryFeedback(.impact(weight: .medium), trigger: model.isSaving) { _, saving in saving }
             Spacer()
             Button(action: model.switchCamera) {

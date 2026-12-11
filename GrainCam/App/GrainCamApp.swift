@@ -6,6 +6,7 @@ struct GrainCamApp: App {
         WindowGroup {
             ContentView()
                 .preferredColorScheme(.dark)
+                .statusBarHidden()
         }
     }
 }

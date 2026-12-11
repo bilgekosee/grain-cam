@@ -56,10 +56,21 @@ final class CameraController: NSObject {
     func switchCamera() {
         guard simulatedTimer == nil else { return }
         sessionQueue.async {
-            self.position = self.position == .back ? .front : .back
+            let newPosition: AVCaptureDevice.Position = self.position == .back ? .front : .back
+            guard let newInput = self.makeInput(for: newPosition) else { return }
+
             self.session.beginConfiguration()
-            if let input = self.input { self.session.removeInput(input) }
-            self.addInput()
+            let oldInput = self.input
+            if let oldInput { self.session.removeInput(oldInput) }
+            if self.session.canAddInput(newInput) {
+                self.session.addInput(newInput)
+                self.input = newInput
+                self.position = newPosition
+            } else if let oldInput {
+                // Keep the camera we had rather than end up with none.
+                self.session.addInput(oldInput)
+            }
+            self.updateMaxPhotoDimensions()
             self.applyConnectionSettings()
             self.session.commitConfiguration()
         }
@@ -89,7 +100,10 @@ final class CameraController: NSObject {
         session.beginConfiguration()
         session.sessionPreset = .photo
 
-        addInput()
+        if let newInput = makeInput(for: position), session.canAddInput(newInput) {
+            session.addInput(newInput)
+            input = newInput
+        }
 
         videoOutput.videoSettings = [
             kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA
@@ -103,22 +117,40 @@ final class CameraController: NSObject {
             photoOutput.maxPhotoQualityPrioritization = .quality
         }
 
+        updateMaxPhotoDimensions()
         applyConnectionSettings()
         session.commitConfiguration()
+
+        // A call, Control Center or another camera app can stop the session
+        // mid-capture; the photo callback then never comes, so fail it here.
+        for name in [AVCaptureSession.wasInterruptedNotification, AVCaptureSession.runtimeErrorNotification] {
+            NotificationCenter.default.addObserver(forName: name, object: session, queue: nil) { [weak self] _ in
+                self?.sessionQueue.async { self?.finishCapture(with: nil) }
+            }
+        }
     }
 
-    private func addInput() {
-        guard
-            let device = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: position),
-            let newInput = try? AVCaptureDeviceInput(device: device),
-            session.canAddInput(newInput)
-        else { return }
-        session.addInput(newInput)
-        input = newInput
+    private func makeInput(for position: AVCaptureDevice.Position) -> AVCaptureDeviceInput? {
+        guard let device = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: position)
+        else { return nil }
+        return try? AVCaptureDeviceInput(device: device)
+    }
 
-        if let largest = device.activeFormat.supportedMaxPhotoDimensions.last {
-            photoOutput.maxPhotoDimensions = largest
-        }
+    /// Only valid once the photo output is in the session and has a camera;
+    /// setting it earlier raises an exception.
+    private func updateMaxPhotoDimensions() {
+        guard
+            session.outputs.contains(photoOutput),
+            let largest = input?.device.activeFormat.supportedMaxPhotoDimensions.last
+        else { return }
+        photoOutput.maxPhotoDimensions = largest
+    }
+
+    /// Hands the result to whoever pressed the shutter, once. sessionQueue only.
+    private func finishCapture(with image: CIImage?) {
+        guard let completion = photoCompletion else { return }
+        photoCompletion = nil
+        DispatchQueue.main.async { completion(image) }
     }
 
     /// Portrait orientation, and a mirrored selfie camera.
@@ -160,13 +192,10 @@ extension CameraController: AVCapturePhotoCaptureDelegate {
     func photoOutput(_ output: AVCapturePhotoOutput,
                      didFinishProcessingPhoto photo: AVCapturePhoto,
                      error: Error?) {
-        let completion = photoCompletion
-        photoCompletion = nil
-
         var image: CIImage?
         if error == nil, let data = photo.fileDataRepresentation() {
             image = CIImage(data: data, options: [.applyOrientationProperty: true])
         }
-        DispatchQueue.main.async { completion?(image) }
+        sessionQueue.async { self.finishCapture(with: image) }
     }
 }
