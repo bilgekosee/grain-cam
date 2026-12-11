@@ -1,0 +1,32 @@
+name: GrainCam
+options:
+  bundleIdPrefix: com.bilgekose
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+targets:
+  GrainCam:
+    type: application
+    platform: iOS
+    sources:
+      - path: GrainCam
+        excludes:
+          - "**/*.md"
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.bilgekose.graincam
+        PRODUCT_NAME: GrainCam
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        TARGETED_DEVICE_FAMILY: "1"
+        CODE_SIGN_STYLE: Automatic
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: GrainCam
+        INFOPLIST_KEY_NSCameraUsageDescription: "Fotoğraf çekmek ve canlı filtreyi göstermek için kameraya erişim gerekiyor."
+        INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription: "Çektiğin fotoğrafları Fotoğraflar uygulamasına kaydetmek için."
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+        INFOPLIST_KEY_UIStatusBarHidden: YES
