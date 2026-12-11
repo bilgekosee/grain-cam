@@ -9,10 +9,14 @@ final class FilterPipeline {
     private let lock = NSLock()
     private var current: FilmPreset
     private var currentGrainScale: Float
+    /// The live preview does not wait for a LUT that is still being built
+    /// (it shows the frame unfiltered for a moment); a saved photo does.
+    private let waitsForLUT: Bool
 
-    init(preset: FilmPreset, grainScale: Float = 1) {
+    init(preset: FilmPreset, grainScale: Float = 1, waitsForLUT: Bool = false) {
         current = preset
         currentGrainScale = grainScale
+        self.waitsForLUT = waitsForLUT
         // Build the grain tile now, not on the first frame that needs it:
         // it loops over pixels on the CPU (AGENTS rule 3).
         _ = Self.grainTile
@@ -35,7 +39,8 @@ final class FilterPipeline {
         let extent = image.extent
         var output = image
 
-        if let lut = preset.lut {
+        let lut = waitsForLUT ? preset.lut?.value : preset.lut?.peek().lut
+        if let lut {
             let cube = CIFilter.colorCubeWithColorSpace()
             cube.inputImage = output
             cube.cubeDimension = Float(lut.size)
