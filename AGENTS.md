@@ -33,7 +33,7 @@ open GrainCam.xcodeproj                    # run on a device from Xcode
 | `GrainCam/App` | App entry point |
 | `GrainCam/Camera` | `CameraController` (session, capture), `PhotoSaver`, `TestPattern` |
 | `GrainCam/Filters` | `CubeLUT`, `FilmPreset` (the looks), `FilterPipeline` |
-| `GrainCam/Guide` | `Composition` (framing templates), `SceneAnalyzer` (Vision), `LevelMonitor` (CoreMotion), `Guidance`, `GuideOverlay` |
+| `GrainCam/Guide` | `SceneKind` + `SceneAnalyzer` (Vision: scene, face, body, object), `GuidePlan` (per-scene framing rules), `Composition` (plain templates), `LevelMonitor` (CoreMotion roll/pitch), `Guidance`, `GuideOverlay` |
 | `GrainCam/Views` | `CameraViewModel`, `ContentView`, `MetalPreview` |
 | `GrainCam/Resources/LUTs` | Bundled `.cube` files |
 
@@ -101,6 +101,12 @@ While the iPhone screen is mirrored to a Mac (iPhone Mirroring, or Xcode's
 Device Hub window), iOS sends blank camera frames. To look at the phone
 during testing, take one-off screenshots with
 `xcrun devicectl device capture screenshot` instead.
+
+### 12. Scene rules live in one place
+Framing rules per scene (landscape, person, portrait, food, drink,
+building) live only in `GuidePlan`. Each rule says *why* in a comment
+(the photography principle it follows). Classifier labels used to detect
+a scene **must** exist in `VNClassifyImageRequest().supportedIdentifiers()`.
 
 ## Style
 

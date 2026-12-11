@@ -17,8 +17,8 @@ struct ContentView: View {
                 MetalPreview(renderer: model.renderer)
                     .aspectRatio(3 / 4, contentMode: .fit)
                     .overlay {
-                        GuideOverlay(selected: model.selectedComposition,
-                                     subject: model.subject,
+                        GuideOverlay(mode: model.guideMode,
+                                     reading: model.reading,
                                      imageSize: model.analyzedSize,
                                      level: model.level)
                     }
@@ -30,12 +30,16 @@ struct ContentView: View {
 
                 VStack(spacing: 10) {
                     panelPicker
-                    switch panel {
-                    case .composition:
-                        chipStrip(names: model.compositions.map(\.name), selection: $model.compositionIndex)
-                    case .filter:
-                        chipStrip(names: model.presets.map(\.name), selection: $model.presetIndex)
+                    // Fixed height so switching panels does not move the preview.
+                    Group {
+                        switch panel {
+                        case .composition:
+                            guideStrip
+                        case .filter:
+                            chipStrip(names: model.presets.map(\.name), selection: $model.presetIndex)
+                        }
                     }
+                    .frame(height: 78)
                 }
 
                 controls
@@ -84,6 +88,28 @@ struct ContentView: View {
                 .font(.system(size: 11, weight: .bold, design: .monospaced))
                 .tracking(1.5)
                 .foregroundStyle(panel == value ? Color.white : Color.white.opacity(0.4))
+        }
+    }
+
+    /// Guide modes as small diagrams, so the framing is visible before picking.
+    private var guideStrip: some View {
+        ScrollViewReader { proxy in
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 6) {
+                    ForEach(Array(model.guideModes.enumerated()), id: \.offset) { index, mode in
+                        Button {
+                            model.guideIndex = index
+                        } label: {
+                            GuideThumbnail(mode: mode, isSelected: index == model.guideIndex)
+                        }
+                        .id(index)
+                    }
+                }
+                .padding(.horizontal, 16)
+            }
+            .onChange(of: model.guideIndex) { _, index in
+                withAnimation { proxy.scrollTo(index, anchor: .center) }
+            }
         }
     }
 

@@ -2,8 +2,8 @@
 
 Daha iyi fotoğraf çekmen için yol gösteren kişisel bir kamera uygulaması (SwiftUI, AVFoundation, Vision, Core Image/Metal).
 
-- **Kompozisyon rehberi:** Üçte bir, merkez, sol/sağ dikey, portre, alçak/yüksek ufuk ve üstten çekim şablonları. Uygulama konuyu (yüz ya da ana nesne) bulur, okla nereye taşıman gerektiğini gösterir; hizalanınca çizgiler yeşile döner ve telefon titrer.
-- **Otomatik mod:** Yüz varsa portre, telefon masaya paralelse üstten çekim, değilse üçte bir şablonunu seçer.
+- **Sahne modları:** Manzara, Kişi, Portre, Yemek, İçecek ve Bina için fotoğrafçılık kurallarına göre rehber. Örn. manzarada ufku üçte bir çizgisine koyar; kişi bakış yönünün önünde boşluk bırakacak şekilde dikey çizgiye alınır ve ufuk başından geçerse uyarır; portrede gözler üst çizgide; yemek için üstten ya da 45°, içecek için L kompozisyonu; binada telefonun dik tutulmasını ister. Okla nereye taşıman gerektiğini gösterir; hizalanınca çizgiler yeşile döner ve telefon titrer.
+- **Otomatik mod:** Sahneyi Apple Vision ile tanır (yüz, vücut, yemek, içecek, gökyüzü, bina...) ve uygun sahne modunu kendisi seçer. Üçte bir, merkez ve sol/sağ dikey şablonları elle de seçilebilir.
 - **Terazi:** Ufku düz tutman için eğim çizgisi; üstten çekimde su terazisi.
 - **Film filtreleri:** Canlı önizlemede ve kaydedilen fotoğrafta aynı sonuç.
 

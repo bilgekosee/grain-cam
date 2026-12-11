@@ -12,12 +12,12 @@ final class CameraViewModel: ObservableObject {
     @Published var isSaving = false
     @Published var message: String?
 
-    @Published var compositionIndex = 0
-    @Published private(set) var subject: SceneSubject?
+    @Published var guideIndex = 0
+    @Published private(set) var reading = SceneReading()
     @Published private(set) var analyzedSize: CGSize = .zero
 
     let presets = FilmPreset.all
-    let compositions = Composition.all
+    let guideModes = GuideMode.all
     let renderer = PreviewRenderer()
     let level = LevelMonitor()
     private let camera = CameraController()
@@ -26,7 +26,7 @@ final class CameraViewModel: ObservableObject {
 
     var preset: FilmPreset { presets[presetIndex] }
 
-    var selectedComposition: Composition { compositions[compositionIndex] }
+    var guideMode: GuideMode { guideModes[guideIndex] }
 
     /// Capturing without a running camera raises an exception in AVFoundation.
     var canShoot: Bool { (status == .live || status == .simulated) && !isSaving }
@@ -38,8 +38,8 @@ final class CameraViewModel: ObservableObject {
             renderer.update(image)
             analyzer.process(image)
         }
-        analyzer.onResult = { [weak self] subject, size in
-            self?.subject = subject
+        analyzer.onResult = { [weak self] reading, size in
+            self?.reading = reading
             self?.analyzedSize = size
         }
     }

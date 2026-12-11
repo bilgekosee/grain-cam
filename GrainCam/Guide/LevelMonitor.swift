@@ -7,7 +7,10 @@ import SwiftUI
 final class LevelMonitor: ObservableObject {
     /// Degrees. Positive when the top of the phone leans right (clockwise).
     @Published private(set) var roll: Double = 0
-    /// True while the phone is held roughly parallel to the ground.
+    /// Degrees the camera points down: 0 = straight ahead, 90 = straight
+    /// down at a table, negative = pointing up (at a building, the sky).
+    @Published private(set) var pitch: Double = 0
+    /// True while the camera points (nearly) straight down.
     @Published private(set) var isFlat = false
     /// For the flat bubble level: where the bubble sits, -1...1 on each axis,
     /// in screen directions (x right, y down). (0, 0) is level.
@@ -32,9 +35,11 @@ final class LevelMonitor: ObservableObject {
     }
 
     private func update(_ g: CMAcceleration) {
+        // The screen faces +z; with the screen up (camera down) gravity is -z.
+        pitch = asin(max(-1, min(1, -g.z))) * 180 / .pi
+
         // Hysteresis so the mode does not flicker around the threshold.
-        let flatness = abs(g.z)
-        if isFlat ? flatness < 0.75 : flatness > 0.85 { isFlat.toggle() }
+        if isFlat ? pitch < 55 : pitch > 65 { isFlat.toggle() }
 
         // Upright portrait has gravity (0, -1, 0); leaning the top right
         // pushes gravity towards +x.
