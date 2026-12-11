@@ -6,7 +6,9 @@ is not merged until it is fixed.
 
 ## What this is
 
-A personal, film-look camera app for iPhone. SwiftUI UI, AVFoundation
+A personal camera app for iPhone that helps you frame better photos: live
+composition guides that find the subject and show where to move the phone,
+a level, and film-look filters. SwiftUI UI, AVFoundation
 capture, Core Image filters rendered with Metal. iOS 17+, iPhone only,
 portrait only. No backend, no accounts.
 
@@ -31,6 +33,7 @@ open GrainCam.xcodeproj                    # run on a device from Xcode
 | `GrainCam/App` | App entry point |
 | `GrainCam/Camera` | `CameraController` (session, capture), `PhotoSaver`, `TestPattern` |
 | `GrainCam/Filters` | `CubeLUT`, `FilmPreset` (the looks), `FilterPipeline` |
+| `GrainCam/Guide` | `Composition` (framing templates), `SceneAnalyzer` (Vision), `LevelMonitor` (CoreMotion), `Guidance`, `GuideOverlay` |
 | `GrainCam/Views` | `CameraViewModel`, `ContentView`, `MetalPreview` |
 | `GrainCam/Resources/LUTs` | Bundled `.cube` files |
 
@@ -84,6 +87,20 @@ is running (`CameraViewModel.canShoot`). Likewise, set
 
 ### 8. Dependencies
 No third-party packages without the owner agreeing first. Apple frameworks only.
+
+### 10. The guide only advises
+The composition guide is drawn over the preview and **must never** end up
+in the saved photo. Vision runs on `SceneAnalyzer`'s own queue, at most a
+few times a second, and skips frames while busy; it must never block
+`onFrame` or the draw loop. Positions in `Guide/` are normalized to the
+frame: 0...1, origin top-left, y down. Vision's boxes (origin bottom-left)
+are flipped once, in `SceneAnalyzer`.
+
+### 11. Device testing needs a clean screen
+While the iPhone screen is mirrored to a Mac (iPhone Mirroring, or Xcode's
+Device Hub window), iOS sends blank camera frames. To look at the phone
+during testing, take one-off screenshots with
+`xcrun devicectl device capture screenshot` instead.
 
 ## Style
 

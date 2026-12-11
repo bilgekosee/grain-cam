@@ -12,12 +12,21 @@ final class CameraViewModel: ObservableObject {
     @Published var isSaving = false
     @Published var message: String?
 
+    @Published var compositionIndex = 0
+    @Published private(set) var subject: SceneSubject?
+    @Published private(set) var analyzedSize: CGSize = .zero
+
     let presets = FilmPreset.all
+    let compositions = Composition.all
     let renderer = PreviewRenderer()
+    let level = LevelMonitor()
     private let camera = CameraController()
+    private let analyzer = SceneAnalyzer()
     private let pipeline: FilterPipeline
 
     var preset: FilmPreset { presets[presetIndex] }
+
+    var selectedComposition: Composition { compositions[compositionIndex] }
 
     /// Capturing without a running camera raises an exception in AVFoundation.
     var canShoot: Bool { (status == .live || status == .simulated) && !isSaving }
@@ -25,10 +34,18 @@ final class CameraViewModel: ObservableObject {
     init() {
         pipeline = FilterPipeline(preset: FilmPreset.all[0])
         renderer.filter = { [pipeline] in pipeline.apply(to: $0) }
-        camera.onFrame = { [renderer] in renderer.update($0) }
+        camera.onFrame = { [renderer, analyzer] image in
+            renderer.update(image)
+            analyzer.process(image)
+        }
+        analyzer.onResult = { [weak self] subject, size in
+            self?.subject = subject
+            self?.analyzedSize = size
+        }
     }
 
     func start() {
+        level.start()
         camera.start { [weak self] result in
             guard let self else { return }
             switch result {
@@ -39,7 +56,10 @@ final class CameraViewModel: ObservableObject {
         }
     }
 
-    func stop() { camera.stop() }
+    func stop() {
+        camera.stop()
+        level.stop()
+    }
 
     func switchCamera() { camera.switchCamera() }
 
