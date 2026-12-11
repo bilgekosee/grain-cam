@@ -27,6 +27,12 @@ struct Recipe {
     /// RGB direction; strength 0...12.
     var highlightTint: (color: SIMD3<Float>, strength: Float)?
     var shadowTint: (color: SIMD3<Float>, strength: Float)?
+    /// Midtone brightness, -6...6; shadows and whites stay put.
+    var brightness: Float = 0
+    /// Positive deepens the blacks (black point), 0...12.
+    var blackPoint: Float = 0
+    /// Saturation that favours dull colours and spares skin, -6...6.
+    var vibrance: Float = 0
 
     func apply(_ input: SIMD3<Float>) -> SIMD3<Float> {
         var c = base(input)
@@ -36,8 +42,14 @@ struct Recipe {
         if skinTone != 0 { c = Look.skin(c, skinTone * 0.012) }
         if highlights != 0 { c = Look.highlights(c, highlights * 0.012) }
         if shadows != 0 { c = Look.shadows(c, shadows * 0.02) }
+        if brightness != 0 { c = Look.brighten(simd_clamp(c, .zero, .one), brightness * 0.04) }
+        if blackPoint != 0 {
+            let black = blackPoint * 0.006
+            c = (c - SIMD3(repeating: black)) / (1 - black)
+        }
         if contrast != 0 { c = Look.sCurve(simd_clamp(c, .zero, .one), contrast * 0.08) }
         if saturation != 0 { c = Look.saturate(c, 1 + saturation * 0.08) }
+        if vibrance != 0 { c = Look.vibrance(c, vibrance * 0.1) }
         if let tone = highlightTint {
             c = Look.splitTone(c, shadows: .zero, highlights: Recipe.unit(tone.color) * tone.strength * 0.008)
         }
@@ -46,6 +58,30 @@ struct Recipe {
         }
         if fade != 0 { c = Look.fade(c, blacks: fade * 0.012, whites: 1 - fade * 0.004) }
         return c
+    }
+
+    /// A recipe written with the iPhone Photos app's sliders (-100...100),
+    /// mapped onto ours. Definition is local contrast, which a colour LUT
+    /// cannot do; it is approximated with a little global contrast.
+    static func photos(
+        exposure: Float = 0, brilliance: Float = 0, highlights: Float = 0, shadows: Float = 0,
+        contrast: Float = 0, brightness: Float = 0, blackPoint: Float = 0, saturation: Float = 0,
+        vibrance: Float = 0, warmth: Float = 0, tint: Float = 0, definition: Float = 0
+    ) -> Recipe {
+        var r = Recipe()
+        r.exposure = exposure * 0.15
+        // Brilliance lifts shadows and pulls highlights back, like a tone map.
+        r.shadows = shadows * 0.05 + brilliance * 0.04
+        r.highlights = -highlights * 0.04 + brilliance * 0.02
+        r.contrast = contrast * 0.06 + definition * 0.02 - brilliance * 0.01
+        r.brightness = brightness * 0.12
+        r.blackPoint = max(0, blackPoint) * 0.12
+        r.fade = max(0, -blackPoint) * 0.12
+        r.saturation = saturation * 0.08
+        r.vibrance = vibrance * 0.06
+        r.temperature = warmth * 0.04
+        r.tint = tint * 0.04
+        return r
     }
 
     /// The colour's hue with its brightness removed, so a tint shifts colour
@@ -82,6 +118,15 @@ extension Look {
         let match = max(0, simd_dot(chroma / length, skinHue))
         let weight = match * match * match * min(1, length * 6)
         return c + SIMD3(0, amount, -amount * 0.6) * weight
+    }
+
+    /// Adds colour mostly to dull colours, so already strong colours and
+    /// skin do not go garish. Negative mutes dull colours first.
+    static func vibrance(_ c: SIMD3<Float>, _ amount: Float) -> SIMD3<Float> {
+        let y = SIMD3(repeating: luma(c))
+        let chroma = c - y
+        let spread = max(c.x, max(c.y, c.z)) - min(c.x, min(c.y, c.z))
+        return y + chroma * (1 + amount * (1 - min(1, spread * 2)))
     }
 
     /// Darkens only the brightest tones (positive) to bring back detail.

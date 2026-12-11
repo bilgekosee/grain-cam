@@ -128,6 +128,25 @@ extension FilmPreset {
             base: Recipe.base(12, BaseLook.contrastyMono),
             exposure: -3, contrast: 1, highlights: 6, fade: 3
         ).apply), grain: Recipe.grain(8), vignette: 0),
+
+        // Recipes shared for the iPhone Photos app's edit sliders.
+
+        // Golden-hour flowers: rich colour, cool-magenta cast, soft highlights.
+        FilmPreset(id: "bloom", name: "Bloom", lut: .generate(Recipe.photos(
+            exposure: -20, brilliance: 10, highlights: -90, shadows: -5, brightness: 20, blackPoint: 15,
+            saturation: 35, vibrance: -10, warmth: -50, tint: 65, definition: 30
+        ).apply), grain: 0, vignette: 0),
+
+        // Cold winter blues: darker, crisp, held-back highlights.
+        FilmPreset(id: "winter", name: "Winter", lut: .generate(Recipe.photos(
+            highlights: -60, contrast: 20, brightness: -40, saturation: 30, vibrance: -28, warmth: -60, tint: 4
+        ).apply), grain: 0, vignette: 0),
+
+        // Dreamy: soft, glowing, lifted shadows, no harsh highlights.
+        FilmPreset(id: "dreamy", name: "Dreamy", lut: .generate(Recipe.photos(
+            exposure: -30, brilliance: 75, highlights: -100, shadows: 58, contrast: -13, brightness: 32,
+            saturation: 16, vibrance: 10
+        ).apply), grain: 0, vignette: 0),
     ]
 }
 
