@@ -74,6 +74,10 @@ final class SceneAnalyzer {
     /// Scene kind from the classifier alone, changed with hysteresis.
     private var classifiedKind: SceneKind = .general
     private var previous = SceneReading()
+    /// Runs in a row with a person seen (positive) or missing (negative).
+    private var personStreak = 0
+    private var showsPerson = false
+    private var showsPortrait = false
 
     /// Safe to call for every frame from any thread; most calls return at once.
     func process(_ image: CIImage) {
@@ -131,10 +135,21 @@ final class SceneAnalyzer {
     // MARK: Scene kind
 
     /// People win over the classifier: a big face is a portrait, any person
-    /// is a person shot. Otherwise the classifier decides.
+    /// is a person shot. Otherwise the classifier decides. A person has to be
+    /// seen (or gone) for a few runs in a row, and portrait has separate
+    /// enter and exit sizes, so a flickering detection does not swap the
+    /// whole guide several times a second.
     private func kind(for reading: SceneReading) -> SceneKind {
-        if let face = reading.face, face.box.area > 0.015 { return .portrait }
-        if reading.face != nil || reading.body != nil { return .person }
+        let seen = reading.face != nil || reading.body != nil
+        personStreak = seen ? max(1, personStreak + 1) : min(-1, personStreak - 1)
+        if !showsPerson, personStreak >= 3 { showsPerson = true }
+        if showsPerson, personStreak <= -4 { showsPerson = false }
+
+        if let face = reading.face {
+            let area = face.box.area
+            if showsPortrait ? area < 0.011 : area > 0.018 { showsPortrait.toggle() }
+        }
+        if showsPerson { return showsPortrait ? .portrait : .person }
         return classifiedKind
     }
 
@@ -196,7 +211,11 @@ final class SceneAnalyzer {
         var out = new
         out.body = ease(previous.body, new.body)
         out.object = ease(previous.object, new.object)
-        if let face = new.face, let old = previous.face, let box = ease(old.box, face.box) {
+        // After a jump (another person, a fast pan) take the new face as is,
+        // so the eye line does not lag behind the box.
+        if let face = new.face, let old = previous.face,
+           hypot(old.box.midX - face.box.midX, old.box.midY - face.box.midY) < 0.25,
+           let box = ease(old.box, face.box) {
             let k: CGFloat = 0.45
             out.face = SceneReading.Face(box: box,
                                          eyeLineY: old.eyeLineY + (face.eyeLineY - old.eyeLineY) * k,

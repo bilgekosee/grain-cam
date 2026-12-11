@@ -11,7 +11,7 @@ struct GuideThumbnail: View {
             ZStack {
                 RoundedRectangle(cornerRadius: 6)
                     .fill(Color.white.opacity(isSelected ? 0.22 : 0.08))
-                if let plan = GuidePlan.make(mode: mode, reading: SceneReading(), pitch: 0) {
+                if let plan = GuidePlan.make(mode: mode, reading: SceneReading(), topDown: false) {
                     Canvas { context, size in draw(plan, in: &context, size: size) }
                 }
                 if let symbol {

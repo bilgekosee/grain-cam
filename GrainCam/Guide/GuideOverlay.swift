@@ -20,8 +20,8 @@ struct GuideOverlay: View {
     var body: some View {
         GeometryReader { geo in
             let size = geo.size
-            let pitch = level.isAvailable ? level.pitch : 0
-            if let plan = GuidePlan.make(mode: mode, reading: reading.mapped { mapToView($0, viewSize: size) }, pitch: pitch) {
+            let topDown = level.isAvailable && level.isFlat
+            if let plan = GuidePlan.make(mode: mode, reading: reading.mapped { mapToView($0, viewSize: size) }, topDown: topDown) {
                 content(plan: plan, size: size)
             }
         }

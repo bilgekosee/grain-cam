@@ -80,24 +80,26 @@ struct GuidePlan: Equatable {
     }
 
     /// nil for `.off`.
-    static func make(mode: GuideMode, reading r: SceneReading, pitch: Double) -> GuidePlan? {
-        guard var plan = basePlan(mode: mode, reading: r, pitch: pitch) else { return nil }
+    /// `topDown`: the camera points (nearly) straight down
+    /// (`LevelMonitor.isFlat`, which has hysteresis so the plan does not flicker).
+    static func make(mode: GuideMode, reading r: SceneReading, topDown: Bool) -> GuidePlan? {
+        guard var plan = basePlan(mode: mode, reading: r, topDown: topDown) else { return nil }
         if let focus = plan.focus, let box = plan.focusBox, let target = plan.target {
             plan.slot = box.offsetBy(dx: target.x - focus.x, dy: target.y - focus.y)
         }
         return plan
     }
 
-    private static func basePlan(mode: GuideMode, reading r: SceneReading, pitch: Double) -> GuidePlan? {
+    private static func basePlan(mode: GuideMode, reading r: SceneReading, topDown: Bool) -> GuidePlan? {
         switch mode {
         case .off:
             return nil
         case .auto:
-            var plan = scene(r.kind, reading: r, pitch: pitch)
+            var plan = scene(r.kind, reading: r, topDown: topDown)
             plan.title = "Otomatik · \(plan.title)"
             return plan
         case .scene(let kind):
-            return scene(kind, reading: r, pitch: pitch)
+            return scene(kind, reading: r, topDown: topDown)
         case .template(let composition):
             let box = r.face?.box ?? r.body ?? r.object
             return GuidePlan(title: composition.name, lines: composition.lines, anchors: composition.anchors,
@@ -108,13 +110,13 @@ struct GuidePlan: Equatable {
 
     // MARK: Scene rules
 
-    private static func scene(_ kind: SceneKind, reading r: SceneReading, pitch: Double) -> GuidePlan {
+    private static func scene(_ kind: SceneKind, reading r: SceneReading, topDown: Bool) -> GuidePlan {
         switch kind {
         case .portrait: portrait(r)
         case .person: person(r)
         case .landscape: landscape(r)
-        case .food: food(r, pitch: pitch)
-        case .drink: drink(r, pitch: pitch)
+        case .food: food(r, topDown: topDown)
+        case .drink: drink(r, topDown: topDown)
         case .architecture: architecture(r)
         case .general: general(r)
         }
@@ -138,10 +140,13 @@ struct GuidePlan: Equatable {
             focusBox: face.box,
             hint: face.facing == 0 ? "Gözleri üst çizgiye getir." : "Baktığı yönde boşluk bırak, gözler üst çizgide.",
             horizonLevel: true)
-        // Headroom: a little space above the head, not a lot.
-        if face.box.minY < 0.02 {
+        // Headroom: a little space above the head, not a lot. Judged where the
+        // head will be once the eyes are on the line, so it never competes
+        // with the arrow while the face is still being moved into place.
+        let headTop = face.box.minY + (third - face.eyeLineY)
+        if headTop < 0.02 {
             plan.warning = "Başın üstü kesiliyor, biraz uzaklaş"
-        } else if face.box.minY > 0.3 {
+        } else if headTop > 0.3 {
             plan.warning = "Başın üstünde çok boşluk var, biraz yaklaş"
         }
         return plan
@@ -174,7 +179,9 @@ struct GuidePlan: Equatable {
 
         let head = r.face?.box ?? CGRect(x: box.minX, y: box.minY, width: box.width, height: box.height * 0.16)
         if r.outdoors, head.minY - 0.02 < twoThirds, twoThirds < head.maxY + 0.05 {
-            plan.warning = "Ufuk başından geçmesin, kamerayı biraz alçalt"
+            // The line marks where the horizon should go; if the head sits on
+            // it, lining the horizon up would cut through the head.
+            plan.warning = "Ufuk çizgisi başından geçiyor, kamerayı biraz alçalt"
         } else if let body = r.body, body.maxY > 0.985, body.height > 0.45 {
             plan.warning = "Ayaklar kesiliyor, biraz geri çekil"
         }
@@ -197,10 +204,10 @@ struct GuidePlan: Equatable {
 
     /// Plates and bowls from straight above, centred. Layered food (burgers,
     /// cakes) from about 45°.
-    private static func food(_ r: SceneReading, pitch: Double) -> GuidePlan {
+    private static func food(_ r: SceneReading, topDown: Bool) -> GuidePlan {
         let title = SceneKind.food.title
         let focus = r.object.map { CGPoint(x: $0.midX, y: $0.midY) }
-        if pitch > 60 {
+        if topDown {
             return GuidePlan(title: "\(title) · Üstten",
                              lines: [.vertical(0.5, main: false), .horizontal(0.5, main: false)],
                              anchors: [.point(CGPoint(x: 0.5, y: 0.5))], focus: focus, focusBox: r.object,
@@ -221,10 +228,10 @@ struct GuidePlan: Equatable {
     /// The L: the glass on a lower third crossing with space above it, the
     /// table edge along the bottom line, shot from the side or slightly
     /// above. Latte art from straight above.
-    private static func drink(_ r: SceneReading, pitch: Double) -> GuidePlan {
+    private static func drink(_ r: SceneReading, topDown: Bool) -> GuidePlan {
         let title = SceneKind.drink.title
         let focus = r.object.map { CGPoint(x: $0.midX, y: $0.midY) }
-        if pitch > 60 {
+        if topDown {
             return GuidePlan(title: "\(title) · Üstten",
                              lines: [.vertical(0.5, main: false), .horizontal(0.5, main: false)],
                              anchors: [.point(CGPoint(x: 0.5, y: 0.5))], focus: focus, focusBox: r.object,
