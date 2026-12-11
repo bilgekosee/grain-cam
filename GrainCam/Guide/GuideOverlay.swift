@@ -10,6 +10,8 @@ struct GuideOverlay: View {
     /// the aspect-filled preview.
     let imageSize: CGSize
     @ObservedObject var level: LevelMonitor
+    /// Off hides the text tips; lines, warnings and "aligned" still show.
+    var showsTips = true
 
     @State private var wasAligned = false
 
@@ -64,6 +66,8 @@ struct GuideOverlay: View {
                     badge(angleMessage, style: .warning)
                 } else if aligned {
                     badge("Tam yerinde, çek!", style: .good)
+                } else if !showsTips {
+                    EmptyView()
                 } else if let guidance {
                     badge(guidance.text, style: .normal)
                 } else {

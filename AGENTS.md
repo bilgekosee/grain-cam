@@ -30,12 +30,13 @@ open GrainCam.xcodeproj                    # run on a device from Xcode
 
 | Folder | Holds |
 |---|---|
-| `GrainCam/App` | App entry point |
+| `GrainCam/App` | App entry point, `AppSettings` (user preferences in `UserDefaults`) |
 | `GrainCam/Camera` | `CameraController` (session, capture), `PhotoSaver`, `TestPattern` |
 | `GrainCam/Filters` | `CubeLUT`, `FilmPreset` (the looks), `Recipe` (slider recipes), `FilterPipeline` |
 | `GrainCam/Guide` | `SceneKind` + `SceneAnalyzer` (Vision: scene, face, body, object), `GuidePlan` (per-scene framing rules), `Composition` (plain templates), `LevelMonitor` (CoreMotion roll/pitch), `Guidance`, `GuideOverlay`, `GuideThumbnail` (picker diagrams) |
-| `GrainCam/Views` | `CameraViewModel`, `ContentView`, `MetalPreview` |
+| `GrainCam/Views` | `CameraViewModel`, `ContentView`, `MetalPreview`, `SettingsView` |
 | `GrainCam/Resources/LUTs` | Bundled `.cube` files |
+| `GrainCam/Resources/Assets.xcassets` | App icon and the `Logo` image |
 
 ## Must rules
 

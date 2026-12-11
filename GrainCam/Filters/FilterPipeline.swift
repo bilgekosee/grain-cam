@@ -8,9 +8,11 @@ import Foundation
 final class FilterPipeline {
     private let lock = NSLock()
     private var current: FilmPreset
+    private var currentGrainScale: Float
 
-    init(preset: FilmPreset) {
+    init(preset: FilmPreset, grainScale: Float = 1) {
         current = preset
+        currentGrainScale = grainScale
         // Build the grain tile now, not on the first frame that needs it:
         // it loops over pixels on the CPU (AGENTS rule 3).
         _ = Self.grainTile
@@ -21,8 +23,15 @@ final class FilterPipeline {
         set { lock.withLock { current = newValue } }
     }
 
+    /// The user's grain setting, multiplying the look's own grain.
+    var grainScale: Float {
+        get { lock.withLock { currentGrainScale } }
+        set { lock.withLock { currentGrainScale = newValue } }
+    }
+
     func apply(to image: CIImage) -> CIImage {
-        let preset = self.preset
+        let (preset, grainScale) = lock.withLock { (current, currentGrainScale) }
+        let grain = preset.grain * grainScale
         let extent = image.extent
         var output = image
 
@@ -45,8 +54,8 @@ final class FilterPipeline {
             output = vignette.outputImage ?? output
         }
 
-        if preset.grain > 0 {
-            output = addGrain(to: output, amount: preset.grain, extent: extent)
+        if grain > 0 {
+            output = addGrain(to: output, amount: grain, extent: extent)
         }
 
         return output.cropped(to: extent)
